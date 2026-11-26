@@ -118,6 +118,18 @@ class_queries:
       - property_name: eqptIngrDropPkts5min.attributes.dn
         regex: "^sys/(?P<interface_type>[a-z]+)-\\[(?P<interface>[^\\]]+)\\]/"
 
+  node_interface_rx_crc_errors:
+    class_name: rmonEtherStats
+    metrics:
+      - name: interface_rx_crc_align_errors
+        value_name: rmonEtherStats.attributes.cRCAlignErrors
+        type: counter
+        unit: pkts
+        help: The cumulative number of received frames with CRC or alignment errors on the physical interface.
+    labels:
+      - property_name: rmonEtherStats.attributes.dn
+        regex: "^sys/(?P<interface_type>[a-z]+)-\\[(?P<interface>[^\\]]+)\\]/"
+
   node_interface_tx_err_stats:
     class_name: eqptEgrDropPkts5min
     metrics:
