@@ -118,16 +118,87 @@ class_queries:
       - property_name: eqptIngrDropPkts5min.attributes.dn
         regex: "^sys/(?P<interface_type>[a-z]+)-\\[(?P<interface>[^\\]]+)\\]/"
 
-  node_interface_rx_crc_errors:
+    node_interface_rx_crc_errors:
+    # CRC / FCS and related L1/L2 error counters per physical interface.
+    # Source: rmonEtherStats MO — RMON Ethernet statistics group (RFC 2819).
+    # Queried via REST API per switch node.
     class_name: rmonEtherStats
     metrics:
       - name: interface_rx_crc_align_errors
         value_name: rmonEtherStats.attributes.cRCAlignErrors
         type: counter
         unit: pkts
-        help: The cumulative number of received frames with CRC or alignment errors on the physical interface.
+        help: >
+          Cumulative number of frames received with a length between 64 and
+          1518 octets that had a bad FCS (CRC error) or were not an integral
+          number of octets (alignment error). Primary CRC/FCS counter reported
+          by the switch hardware.
+      - name: interface_rx_fcs_errors
+        value_name: rmonEtherStats.attributes.fCSErrors
+        type: counter
+        unit: pkts
+        help: >
+          Cumulative number of frames received with a valid length (64-1518 B)
+          but with a bad FCS (Frame Check Sequence / CRC) value, without
+          alignment errors.
+      - name: interface_rx_giants
+        value_name: rmonEtherStats.attributes.jabbers
+        type: counter
+        unit: pkts
+        help: >
+          Cumulative number of frames received exceeding 1518 octets with a
+          bad FCS (jabbers). Oversized frames with CRC errors, typically caused
+          by line noise or misconfigured MTU on the far end.
+      - name: interface_rx_fragments
+        value_name: rmonEtherStats.attributes.fragments
+        type: counter
+        unit: pkts
+        help: >
+          Cumulative number of frames received shorter than 64 octets with a
+          bad FCS (fragments / runts with CRC errors). Typically caused by
+          collisions or physical layer issues.
+      - name: interface_rx_undersized
+        value_name: rmonEtherStats.attributes.undersizePkts
+        type: counter
+        unit: pkts
+        help: >
+          Cumulative number of frames received shorter than 64 octets but with
+          a valid FCS. Useful to distinguish runt frames from fragment errors.
+      - name: interface_rx_oversized
+        value_name: rmonEtherStats.attributes.oversizePkts
+        type: counter
+        unit: pkts
+        help: >
+          Cumulative number of frames received exceeding 1518 octets but with
+          a valid FCS. Useful to distinguish oversized frames from jabber errors.
     labels:
       - property_name: rmonEtherStats.attributes.dn
+        regex: "^sys/(?P<interface_type>[a-z]+)-\\[(?P<interface>[^\\]]+)\\]/"
+
+  node_interface_rx_fcs_ingress:
+    # FCS errors tracked by the ACI ingress pipeline (5-minute stats window).
+    # Source: eqptIngrTotal5min MO — hardware ingress counters per interface.
+    # Complements rmonEtherStats with ACI-pipeline-level FCS visibility,
+    # con breakdowns acumulado (Cum) y tasa por ventana (Rate).
+    class_name: eqptIngrTotal5min
+    metrics:
+      - name: interface_rx_fcs_cum
+        value_name: eqptIngrTotal5min.attributes.fcsCum
+        type: counter
+        unit: pkts
+        help: >
+          Cumulative number of ingress frames discarded due to FCS (CRC) errors
+          as counted by the ACI hardware pipeline since the interface was
+          integrated into the fabric.
+      - name: interface_rx_fcs_rate
+        value_name: eqptIngrTotal5min.attributes.fcsRate
+        type: gauge
+        unit: pkts
+        help: >
+          Average rate of ingress FCS (CRC) errors per second measured over
+          the last 5-minute statistics window on this interface.
+    labels:
+      - property_name: eqptIngrTotal5min.attributes.dn
         regex: "^sys/(?P<interface_type>[a-z]+)-\\[(?P<interface>[^\\]]+)\\]/"
 
   node_interface_tx_err_stats:
